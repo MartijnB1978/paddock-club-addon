@@ -180,6 +180,37 @@ def parse_classification(text, entrants):
     for k, (i, pos, no) in enumerate(starts):
         stop = starts[k + 1][0] if k + 1 < len(starts) else min(len(toks), i + 40)
         rows.append((pos, no, _fastest(" ".join(toks[i + 2:stop]))))
+    glued = _parse_glued(text, by_no)
+    return glued if len(glued) > len(rows) else rows
+
+
+def _parse_glued(text, by_no):
+    """Fallback for PDFs whose cells come out glued together, e.g. 'TIME163George RUSSELL | Mercedes'
+    (position 1, car 63) or '21:53:03212Kimi ANTONELLI' (position 2, car 12). Position k is looked for
+    as '<k><car number>' directly followed by that driver's name, in order from 1 up."""
+    flat = re.sub(r"\s+", " ", _plain(text))
+    found, used, at, pos = [], set(), 0, 1
+    while True:
+        best = None
+        for no, e in by_no.items():
+            if no in used:
+                continue
+            name = (e["name"] or "").split()
+            if not name:
+                continue
+            surname = re.escape(_plain(name[-1]))
+            m = re.compile(rf"{pos}{no} ?[^\W\d_][^|\d]{{0,30}}?{surname}", re.I).search(flat, at)
+            if m and (best is None or m.start() < best[0]):
+                best = (m.start(), m.end(), no)
+        if not best:
+            break
+        found.append((pos, best[2], best[0], best[1]))
+        used.add(best[2])
+        at, pos = best[1], pos + 1
+    rows = []
+    for k, (p, no, _s, end) in enumerate(found):
+        stop = found[k + 1][2] if k + 1 < len(found) else min(len(flat), end + 200)
+        rows.append((p, no, _fastest(flat[end:stop])))
     return rows
 
 

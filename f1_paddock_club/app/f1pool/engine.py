@@ -355,6 +355,17 @@ class Engine:
                                      f"there:\n\n{mailer.base_url()}/admin/event/{ev['id']}")
 
     # ------------------------------------------------------------ DHL fastest pit stop
+    def fp_reminder(self, ev, cur, race_end, now):
+        """Ask the admins for the fastest pit stop once, 2 hours after the race, if there is none yet."""
+        key = f"fp_notified_{ev['id']}"
+        if cur or now < race_end + timedelta(hours=2) or db.setting(key):
+            return
+        db.set_setting(key, db.iso(now))
+        mailer.notify_admins(f"{ev['name']}: please enter Fastest pit stop",
+                             "F1 hasn't published the DHL fastest pit stop yet and live timing had no "
+                             "estimate. Please enter it on the admin results page so the scores are "
+                             f"complete.\n\n{mailer.base_url()}/admin/event/{ev['id']}")
+
     def pitstop_poll(self, now):
         """Take the fastest pit stop (team) from F1's DHL award table once it lists this race. It replaces
         the live-timing estimate (source 'official'); admin corrections keep priority."""
@@ -369,14 +380,16 @@ class Engine:
             year_events = db.q("SELECT * FROM events WHERE year=? AND cancelled=0", ev["year"])
             teams = sorted({r["team"] for r in db.q("SELECT team FROM entrants WHERE event_id=?", ev["id"])
                             if r["team"]})
+            race_end = db.parse_iso(ev["race_start"]) + timedelta(minutes=DURATION["R"])
             try:
                 got = dotd.fastest_pitstop(ev, year_events, teams)
             except Exception as exc:  # noqa: BLE001
                 if self.due(f"dhl_err_{ev['id']}", 3600):
                     db.logmsg("warning", f"DHL fastest pit stop check for {ev['name']} failed: {exc}")
+                self.fp_reminder(ev, cur, race_end, now)
                 continue
             if not got:
-                race_end = db.parse_iso(ev["race_start"]) + timedelta(minutes=DURATION["R"])
+                self.fp_reminder(ev, cur, race_end, now)
                 if now > race_end + timedelta(hours=24) and self.due(f"dhl_wait_{ev['id']}", 6 * 3600):
                     db.logmsg("info", f"DHL fastest pit stop table doesn't list {ev['name']} yet"
                                       + (f"; keeping {cur['value']} ({cur['source']})" if cur else ""))
@@ -725,16 +738,7 @@ class Engine:
             return
         self._backfill_at.pop(s["event_id"], None)
         self.backfill_bump(s["event_id"], s["path"])
-        ev = db.q1("SELECT * FROM events WHERE id=?", s["event_id"])
-        missing = []
-        res = scoring.load_results(ev["id"])
-        if not res.get("fp"):
-            missing.append("Fastest pit stop")
-        if missing:
-            mailer.notify_admins(f"{ev['name']}: please enter {', '.join(missing)}",
-                                 f"The race has finished. Please enter: {', '.join(missing)} on the "
-                                 f"admin results page so the scores are complete.\n\n"
-                                 f"{mailer.base_url()}/admin/event/{ev['id']}")
+        # a missing fastest pit stop is mailed by pitstop_poll, 2 hours after the race if DHL hasn't published
 
     # ------------------------------------------------------------ finalise
     def finalise(self, now):
