@@ -733,7 +733,7 @@ def manifest():
         "display": "standalone", "background_color": "#0b0d12", "theme_color": "#0b0d12",
         "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
-                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
+                  {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
         media_type="application/manifest+json")
 
 

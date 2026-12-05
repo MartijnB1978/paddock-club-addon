@@ -6,9 +6,9 @@
 <title>{% block title %}Paddock Club Reeuwijk{% endblock %}</title>
 <meta name="theme-color" content="#0b0d12">
 <link rel="stylesheet" href="/static/style.css?v={{ ASSET_V }}">
-<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icon.svg?v={{ ASSET_V }}" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ ASSET_V }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paddock Club">
@@ -34,7 +34,7 @@
 <body class="g-{{ grp }}"{% if user %} data-csrf="{{ csrf }}"{% endif %} data-page="{{ cur }}" data-pages="{% for h, l, g in pages %}{{ h }}|{{ g }}{{ ' ' if not loop.last }}{% endfor %}">
 <header class="appbar">
   <a class="brand" href="/" aria-label="Paddock Club Reeuwijk home">
-    <svg viewBox="0 0 40 24" class="brand-mark" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="16" y="0" width="8" height="8"/><rect x="8" y="8" width="8" height="8"/><rect x="24" y="8" width="8" height="8"/><rect x="0" y="16" width="8" height="8"/><rect x="16" y="16" width="8" height="8"/><path d="M34 0h6v24h-6z" class="pole"/></svg>
+    <img src="/static/icon.svg?v={{ ASSET_V }}" class="brand-icon" width="32" height="32" alt="">
     <span>Paddock Club</span>
   </a>
   {% if grp in ("live", "standings") and pages|selectattr(2, "equalto", grp)|list|length > 1 %}
