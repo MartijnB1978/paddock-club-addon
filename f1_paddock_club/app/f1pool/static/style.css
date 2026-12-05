@@ -335,14 +335,15 @@ section + section{margin-top:28px}
 /* Live page: track picture on top, everything else in a sheet that overlaps it */
 .livepage{display:block}
 .stage{position:relative;margin:-16px -16px 0;height:44vh;min-height:280px;max-height:460px;display:flex;flex-direction:column;background:#07090d}
-.stage .trackmap{margin:0;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:56px 12px 40px}
+.stage .trackmap{margin:0;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:84px 12px 44px}
+.stage .trackmap .note{position:absolute;top:56px;left:16px;right:16px;margin:0;font-size:.75rem}
 .stage .trackmap svg{width:100%;height:100%;max-height:none}
 .stage .trackmap.still .road{stroke:#232a38}
 .stage-empty{flex:1}
 .stage-chips{position:absolute;top:12px;left:16px;right:16px;display:flex;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(28,32,42,.9);font-weight:600;font-size:.9rem}
 .chip.live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
-.stage-dl{position:absolute;left:16px;right:16px;bottom:36px;margin:0;font-size:.85rem;color:var(--muted)}
+.stage-dl{position:absolute;left:16px;right:16px;bottom:34px;margin:0;font-size:.8rem;line-height:1.3;color:var(--muted)}
 .stage-dl b{color:var(--text);font-weight:600}
 .stage-dl time{color:var(--amber);font-weight:600}
 .sheet{position:relative;margin:-24px -16px 0;background:var(--surface);border-radius:28px 28px 0 0;padding:8px 16px 16px;box-shadow:0 -12px 30px rgba(0,0,0,.5);min-height:50vh}
