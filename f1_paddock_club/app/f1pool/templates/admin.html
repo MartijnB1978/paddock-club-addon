@@ -71,7 +71,7 @@
   <p class="muted">One message in the Paddock Club Signal group about an hour before each deadline, next to the e-mail reminders.
   Needs the Signal Messenger add-on, linked to a Signal account that is in the group.</p>
   <dl class="kv">
-    <dt>Signal add-on</dt><dd>{% if not sig.url %}Not set{% elif sig.ok %}Connected{% else %}<span class="warn">Not reachable: {{ sig.error }}</span>{% endif %}</dd>
+    <dt>Signal add-on</dt><dd>{% if not sig.url %}Not set{% elif sig.ok and not sig.error %}Connected{% elif sig.ok %}Connected, but: {{ sig.error }}{% else %}<span class="warn">Not reachable: {{ sig.error }}</span>{% endif %}</dd>
     <dt>Linked account</dt><dd>{{ sig.number or ("none yet: link one in the Signal add-on's web UI" if sig.ok else "–") }}</dd>
   </dl>
   <form method="post" action="/admin/signal" class="stack">

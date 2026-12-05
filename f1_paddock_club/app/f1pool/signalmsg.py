@@ -10,7 +10,7 @@ import requests
 from . import db
 
 log = logging.getLogger("signal")
-TIMEOUT = 20
+TIMEOUT = 60
 
 
 def url():
@@ -22,7 +22,7 @@ def configured():
 
 
 def _get(path):
-    r = requests.get(url() + path, timeout=6)
+    r = requests.get(url() + path, timeout=25)
     r.raise_for_status()
     return r.json()
 
