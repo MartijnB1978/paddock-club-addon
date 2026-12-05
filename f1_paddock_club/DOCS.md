@@ -56,6 +56,19 @@ Paste the key in the add-on option `tailscale_authkey`. After the first start th
 2. In the app go to **Admin → Import a season from Excel** and upload the season workbook.
 3. Add e-mail addresses to the players and press **Invite** for each.
 
+## Signal reminders (optional)
+
+Next to the e-mail reminders the app can post one message in your Signal group about an hour before
+each deadline (how many players still have to pick, with the link).
+
+1. Add the repository `https://github.com/haberda/hassio_addons` in the add-on store and install
+   **Signal Messenger**. Leave it in `normal` mode and start it.
+2. Open its web UI, choose **Link an account** and scan the QR code with Signal on your phone
+   (Settings → Linked devices). The QR has to be on another screen than the phone that scans it.
+3. In this app go to Admin → Signal reminders, enter the add-on's address
+   (`http://<repository-id>-signal-messenger:8080`, the hostname is shown on the add-on's page),
+   save, pick the group and press **Send a test message**.
+
 ## Where data comes from
 
 - Calendar: FastF1's calendar file (built from F1's calendar), overridden by F1's official live-timing index. Date, time, venue changes and cancellations are picked up every 6 hours (or with *Sync with F1 now*).

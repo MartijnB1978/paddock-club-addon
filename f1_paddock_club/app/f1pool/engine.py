@@ -9,7 +9,7 @@ from pathlib import Path
 
 import requests
 
-from . import bump, chat, db, dotd, fia, livetiming as lt, official, pitloss, recap, scoring, mailer, telemetry, track, weather
+from . import bump, chat, db, signalmsg, dotd, fia, livetiming as lt, official, pitloss, recap, scoring, mailer, telemetry, track, weather
 from .f1auth import TokenManager
 from .schedule import DURATION, SCORED, NoCalendarData, sync as sync_schedule
 
@@ -254,6 +254,26 @@ class Engine:
                             "Paddock Club Reeuwijk")
                 sent += 1
             db.logmsg("info", f"Reminders for {s['ev_name']} {s['kind']}: {sent} sent")
+            self.signal_reminder(s, fields, local, link)
+
+    def signal_reminder(self, s, fields, local, link):
+        """One message in the Paddock Club Signal group: deadline and how many players still have to pick."""
+        if not signalmsg.configured():
+            return
+        players = db.q("SELECT id FROM users WHERE active=1")
+        open_ = 0
+        for u in players:
+            for f in fields:
+                have = db.q1("SELECT COUNT(*) AS n FROM predictions WHERE user_id=? AND event_id=? AND field=? "
+                             "AND value IS NOT NULL AND value<>''", u["id"], s["event_id"], f)["n"]
+                if have < scoring.FIELDS[f][0]:
+                    open_ += 1
+                    break
+        label = s["name"] or s["kind"]
+        who = ("Everyone is in. " if not open_ else
+               f"{open_} of {len(players)} {'player still has' if open_ == 1 else 'players still have'} to pick. ")
+        signalmsg.send_group(f"{s['ev_name']}, {label}: picks close at {local:%H:%M}, in about an hour.\n"
+                             f"{who}No prediction = no points.\n{link}")
 
     # ------------------------------------------------------------ entrants
     def refresh_entrants(self, now):

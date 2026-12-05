@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, bump, chat, circle, db, recap, replay, push, dotd, fia, telemetry, track, weather, importer, mailer, reports, scoring, standings
+from . import auth, bump, chat, circle, db, signalmsg, recap, replay, push, dotd, fia, telemetry, track, weather, importer, mailer, reports, scoring, standings
 from .engine import Engine
 from .livetiming import car_positions as lt_positions, driver_info as lt_drivers
 from .schedule import DURATION, SCORED
@@ -1133,7 +1133,25 @@ def admin(request: Request):
                   base_url=mailer.base_url(), smtp=mailer.configured(),
                   sync=json.loads(db.setting(f"schedule_sync_{db.now_utc().year}", "{}")),
                   events=db.q("SELECT * FROM events WHERE year=? ORDER BY round", default_year()),
-                  invite_links=request.session.pop("invite_link", None))
+                  invite_links=request.session.pop("invite_link", None), sig=signalmsg.status())
+
+
+@app.post("/admin/signal")
+async def admin_signal(request: Request):
+    require_admin(request)
+    form = await form_checked(request)
+    for k in ("signal_url", "signal_number", "signal_group"):
+        if form.get(k) is not None:
+            db.set_setting(k, form.get(k).strip())
+    if form.get("action") == "test":
+        ok = signalmsg.send_group("Test from the Paddock Club app: deadline reminders will appear in this group.",
+                                  background=False)
+        last = db.q1("SELECT msg, level FROM log ORDER BY id DESC LIMIT 1")
+        flash(request, (last["msg"] if last else "Sent.") if ok else "Signal isn't fully set up yet.",
+              "ok" if ok and last and last["level"] != "error" else "err")
+    else:
+        flash(request, "Signal settings saved.")
+    return redirect("/admin#signal")
 
 
 @app.post("/admin/user")
