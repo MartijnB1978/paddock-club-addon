@@ -334,6 +334,9 @@
           }
           map.querySelector(".note").hidden = !!d.track.path;
         }
+        // car dots and names in screen pixels, so they stay readable however small the map is drawn
+        var vb = (svg.getAttribute("viewBox") || "0 0 1 1").split(" "), w = svg.getBoundingClientRect().width || 1;
+        var px = Number(vb[2]) / w;
         var cg = svg.querySelector(".cars"), seen = {};
         d.cars.forEach(function (c) {
           var el = cg.querySelector('[data-t="' + c.tla + '"]');
@@ -341,12 +344,16 @@
           if (fresh) {
             el = svgEl("g", {"class": "car"});
             el.setAttribute("data-t", c.tla);
-            el.appendChild(svgEl("circle", {r: unit, "stroke-width": unit * 0.25}));
-            var t = svgEl("text", {x: unit * 1.35, y: unit * 0.55, "font-size": unit * 1.7, "stroke-width": unit * 0.35});
+            el.appendChild(svgEl("circle", {}));
+            var t = svgEl("text", {});
             t.textContent = c.tla;
             el.appendChild(t);
             el.style.transition = "none";
           }
+          var ci = el.querySelector("circle"), tx = el.querySelector("text");
+          ci.setAttribute("r", 6 * px); ci.setAttribute("stroke-width", 1.5 * px);
+          tx.setAttribute("x", 8.5 * px); tx.setAttribute("y", 5 * px);
+          tx.setAttribute("font-size", 14 * px); tx.setAttribute("stroke-width", 3.5 * px);
           el.querySelector("circle").setAttribute("fill", c.c);
           el.style.transform = "translate(" + c.x + "px," + c.y + "px)";
           cg.appendChild(el);                       // server order: leader last, drawn on top
