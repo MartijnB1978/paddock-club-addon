@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Paddock Club Reeuwijk{% endblock %}</title>
-<meta name="theme-color" content="#141821">
+<meta name="theme-color" content="#0b0d12">
 <link rel="stylesheet" href="/static/style.css?v={{ ASSET_V }}">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -14,38 +14,57 @@
 <meta name="apple-mobile-web-app-title" content="Paddock Club">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
-<body{% if user %} data-csrf="{{ csrf }}"{% endif %}>
-<header class="top">
+{#- App navigation. pages = the swipe order; each page belongs to one bottom tab (group). -#}
+{%- set path = request.url.path -%}
+{%- if user -%}
+{%- set pages = [("/live", "Live", "live"), ("/doom", "Circle of Doom", "live"), ("/", "PCR standings", "standings"), ("/f1", "F1 standings", "standings"), ("/predict", "Predict", "predict"), ("/chat", "Chat", "chat")] -%}
+{%- else -%}
+{%- set pages = [("/live", "Live", "live"), ("/", "PCR standings", "standings"), ("/f1", "F1 standings", "standings")] -%}
+{%- endif -%}
+{%- set pages = pages + [("/more", "More", "more")] -%}
+{%- if path == "/live" %}{% set cur = "/live" %}
+{%- elif path == "/doom" and user %}{% set cur = "/doom" %}
+{%- elif path == "/" %}{% set cur = "/" %}
+{%- elif path.startswith("/f1") %}{% set cur = "/f1" %}
+{%- elif path.startswith("/predict") and user %}{% set cur = "/predict" %}
+{%- elif path.startswith("/chat") and user %}{% set cur = "/chat" %}
+{%- elif path == "/more" %}{% set cur = "/more" %}
+{%- else %}{% set cur = "" %}{% endif -%}
+{%- set grp = {"/live": "live", "/doom": "live", "/": "standings", "/f1": "standings", "/predict": "predict", "/chat": "chat"}.get(cur, "more") -%}
+<body class="g-{{ grp }}"{% if user %} data-csrf="{{ csrf }}"{% endif %} data-page="{{ cur }}" data-pages="{% for h, l, g in pages %}{{ h }}|{{ g }}{{ ' ' if not loop.last }}{% endfor %}">
+<header class="appbar">
   <a class="brand" href="/" aria-label="Paddock Club Reeuwijk home">
     <svg viewBox="0 0 40 24" class="brand-mark" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="16" y="0" width="8" height="8"/><rect x="8" y="8" width="8" height="8"/><rect x="24" y="8" width="8" height="8"/><rect x="0" y="16" width="8" height="8"/><rect x="16" y="16" width="8" height="8"/><path d="M34 0h6v24h-6z" class="pole"/></svg>
-    <span>Paddock Club <em>Reeuwijk</em></span>
+    <span>Paddock Club</span>
   </a>
-  <nav class="nav">
-    <a href="/live" class="{{ 'on' if request.url.path == '/live' }}">Live standings</a>
-    <a href="/doom" class="{{ 'on' if request.url.path == '/doom' }}">Circle of Doom</a>
-    <a href="/" class="{{ 'on' if request.url.path == '/' }}">PCR standings</a>
-    {% if user %}
-    <a href="/predict" class="{{ 'on' if request.url.path.startswith('/predict') }}">Predict</a>
-    <a href="/chat" class="{{ 'on' if request.url.path.startswith('/chat') }}">Chat{% if chat_unread %} <span class="unread" title="{{ chat_unread }} new">{{ chat_unread if chat_unread < 100 else '99+' }}</span>{% endif %}</a>
-    <a href="/races" class="{{ 'on' if request.url.path.startswith('/race') }}">Races</a>
-    {% endif %}
-    <a href="/f1" class="{{ 'on' if request.url.path.startswith('/f1') }}">F1 standings</a>
-    <a href="/rules" class="{{ 'on' if request.url.path == '/rules' }}">Rules</a>
-    {% if user and user.is_admin %}<a href="/admin/reports" class="{{ 'on' if request.url.path.startswith('/admin/reports') }}">Reports</a>
-    <a href="/admin" class="{{ 'on' if request.url.path.startswith('/admin') and not request.url.path.startswith('/admin/reports') }}">Admin</a>{% endif %}
+  {% if grp in ("live", "standings") and pages|selectattr(2, "equalto", grp)|list|length > 1 %}
+  <nav class="segs" aria-label="{{ 'Live' if grp == 'live' else 'Standings' }} views">
+    {% for href, label, g in pages if g == grp %}<a href="{{ href }}" data-tab="{{ href }}" class="{{ 'on' if href == cur }}"{% if href == cur %} aria-current="page"{% endif %}>{{ {'/live': 'Live', '/doom': 'Doom', '/': 'PCR', '/f1': 'F1'}[href] }}</a>{% endfor %}
   </nav>
-  <div class="who">
-    {% if user %}
-      <a href="/account" class="me">{{ user.name }}</a>
-      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Sign out</button></form>
-    {% else %}
-      <a class="btn small" href="/login">Sign in</a>
-    {% endif %}
-  </div>
+  {% endif %}
+  {% if user %}
+    <a href="/account" class="avatar" aria-label="Your account, {{ user.name }}">{{ user.name[:2]|upper }}</a>
+  {% else %}
+    <a class="btn small signin" href="/login">Sign in</a>
+  {% endif %}
 </header>
 {% if flash %}<div class="flash {{ flash.kind }}" role="status">{{ flash.msg }}</div>{% endif %}
-<main>{% block main %}{% endblock %}</main>
-<footer class="foot">Live timing from Formula 1. Unofficial private game.</footer>
+<main id="page">{% block main %}{% endblock %}</main>
+<nav class="tabbar" aria-label="Main">
+  {% macro tab(href, label, g, icon, badge=0) -%}
+  <a href="{{ href }}" data-tab="{{ href }}" data-group="{{ g }}" class="{{ 'on' if grp == g }}"{% if grp == g %} aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">{{ icon|safe }}</svg><span>{{ label }}</span>
+    {%- if badge %}<b class="unread" title="{{ badge }} new">{{ badge if badge < 100 else '99+' }}</b>{% endif %}</a>
+  {%- endmacro %}
+  {{ tab("/live", "Live", "live", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') }}
+  {{ tab("/", "Standings", "standings", '<path d="M8 21V11M16 21V7M12 21V3M4 21h16"/>') }}
+  {% if user %}
+  {{ tab("/predict", "Predict", "predict", '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>') }}
+  {{ tab("/chat", "Chat", "chat", '<path d="M4 5h16v11H9l-5 4z"/>', chat_unread) }}
+  {% endif %}
+  {{ tab("/more", "More", "more", '<path d="M4 7h16M4 12h16M4 17h16"/>') }}
+</nav>
+<script src="/static/nav.js?v={{ ASSET_V }}" defer></script>
 {% block scripts %}{% endblock %}
 {% if user %}<script src="/static/push.js?v={{ ASSET_V }}" defer></script>{% endif %}
 </body>

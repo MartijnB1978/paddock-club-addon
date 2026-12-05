@@ -129,7 +129,7 @@ templates.env.filters["chattext"] = lambda t: Markup(chat.render_text(t))
 templates.env.globals["wx_get"] = lambda eid: weather.get(eid)
 templates.env.globals["LABELS"] = scoring.LABELS
 # cache-busting: changes whenever the static files change, so browsers never use a stale stylesheet
-templates.env.globals["ASSET_V"] = int(max((HERE / "static" / f).stat().st_mtime for f in ("style.css", "app.js", "push.js", "laps.js", "recap.js")))
+templates.env.globals["ASSET_V"] = int(max((HERE / "static" / f).stat().st_mtime for f in ("style.css", "app.js", "push.js", "laps.js", "recap.js", "nav.js")))
 
 
 def current_user(request):
@@ -470,7 +470,23 @@ def _live_ctx(request):
     year = default_year()
     dl = upcoming_deadlines()
     return {"request": request, "user": current_user(request), "panel": live_panel(), "deadlines": dl,
-            "nxt": dl[0] if dl else None, "drivers": driver_map(year), "teams": team_map(year)}
+            "nxt": dl[0] if dl else None, "drivers": driver_map(year), "teams": team_map(year),
+            "stage_track": stage_track()}
+
+
+def stage_track():
+    """Outline of the circuit raced last (cached, no network), for the Live page between sessions."""
+    try:
+        last = json.loads(db.setting("track:last") or "null")
+        hit = json.loads(db.setting(f"track:{last['key']}:{last['year']}") or "null") if last else None
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not hit or not hit.get("x"):
+        return None
+    f = track.Frame(hit["x"], hit["y"], hit.get("rotation") or 0)
+    ev = db.q1("SELECT name FROM events WHERE id=?", last.get("event_id"))
+    return {"viewBox": f.viewbox, "path": f.path(), "unit": max(60, float(f.viewbox.split()[2]) / 85),
+            "name": ev["name"] if ev else ""}
 
 
 @app.get("/live", response_class=HTMLResponse)
@@ -714,7 +730,7 @@ def service_worker():
 def manifest():
     return JSONResponse({
         "name": "Paddock Club Reeuwijk", "short_name": "Paddock Club", "start_url": "/chat", "scope": "/",
-        "display": "standalone", "background_color": "#141821", "theme_color": "#141821",
+        "display": "standalone", "background_color": "#0b0d12", "theme_color": "#0b0d12",
         "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
@@ -764,6 +780,11 @@ async def push_test(request: Request):
     ok, total = await asyncio.to_thread(push.test, user["id"])
     return JSONResponse({"ok": ok > 0, "msg": f"Test sent to {ok} of {total} device(s)." if total
                          else "No devices with notifications on yet."})
+
+
+@app.get("/more", response_class=HTMLResponse)
+def more(request: Request):
+    return render(request, "more.html")
 
 
 @app.get("/rules", response_class=HTMLResponse)

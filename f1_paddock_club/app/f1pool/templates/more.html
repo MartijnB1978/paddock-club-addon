@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block main %}
+<h1 class="large">More</h1>
+{% macro row(href, label, sub="") %}<a class="mrow" href="{{ href }}"><span><b>{{ label }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>{% endmacro %}
+<div class="mlist">
+  {% if user %}{{ row("/races", "Races", "Every weekend: results, picks, race recap and lap comparison") }}{% endif %}
+  {{ row("/f1", "F1 standings", "Drivers' and constructors' championship") }}
+  {% if user %}{{ row("/doom", "Circle of Doom", "Gaps on a one-lap clock, pit stop forecast, replays") }}{% endif %}
+  {{ row("/rules", "Rules", "How the points work") }}
+</div>
+{% if user and user.is_admin %}
+<h2 class="mhead">Admin</h2>
+<div class="mlist">
+  {{ row("/admin/reports", "Reports", "Weekend reports as PDF") }}
+  {{ row("/admin", "Admin", "Players, weekends, results and imports") }}
+</div>
+{% endif %}
+<h2 class="mhead">Account</h2>
+<div class="mlist">
+  {% if user %}
+  {{ row("/account", user.name, "Password and chat notifications") }}
+  <form method="post" action="/logout" class="mrow-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="mrow danger"><span><b>Sign out</b></span></button></form>
+  {% else %}
+  {{ row("/login", "Sign in", "Predict, chat and see the races") }}
+  {% endif %}
+</div>
+<p class="foot">Live timing from Formula 1. Unofficial private game.</p>
+{% endblock %}
