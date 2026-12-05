@@ -481,12 +481,21 @@ def stage_track():
         hit = json.loads(db.setting(f"track:{last['key']}:{last['year']}") or "null") if last else None
     except (ValueError, KeyError, TypeError):
         return None
-    if not hit or not hit.get("x"):
+    ev = db.q1("SELECT name FROM events WHERE id=?", last.get("event_id")) if last else None
+    name = ev["name"] if ev else ""
+    if hit and hit.get("x"):
+        f = track.Frame(hit["x"], hit["y"], hit.get("rotation") or 0)
+        return {"viewBox": f.viewbox, "path": f.path(), "dots": [],
+                "unit": max(60, float(f.viewbox.split()[2]) / 85), "name": name}
+    try:      # no outline: the trace the cars drove, saved during the last session
+        trace = json.loads(db.setting(f"trace:{last['key']}:{last['year']}") or "null") if last else None
+    except ValueError:
+        trace = None
+    if not trace:
         return None
-    f = track.Frame(hit["x"], hit["y"], hit.get("rotation") or 0)
-    ev = db.q1("SELECT name FROM events WHERE id=?", last.get("event_id"))
-    return {"viewBox": f.viewbox, "path": f.path(), "unit": max(60, float(f.viewbox.split()[2]) / 85),
-            "name": ev["name"] if ev else ""}
+    f = track.Frame([p[0] for p in trace], [p[1] for p in trace], 0)
+    return {"viewBox": f.viewbox, "path": "", "dots": [[round(x), round(y)] for x, y in f.pts],
+            "unit": max(60, float(f.viewbox.split()[2]) / 85), "name": name}
 
 
 @app.get("/live", response_class=HTMLResponse)

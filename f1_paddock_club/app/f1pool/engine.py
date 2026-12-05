@@ -637,6 +637,9 @@ class Engine:
         if len(self.live_trace) < 6000:
             for x, y in lt.car_positions(data).values():
                 self.live_trace.add((round(x / 60) * 60, round(y / 60) * 60))
+        # keep the driven trace too: the Live page draws it between sessions when no outline could be fetched
+        if circuit[0] and len(self.live_trace) > 300 and self.due("trace_save", 120):
+            db.set_setting(f"trace:{circuit[0]}:{year}", json.dumps(sorted(self.live_trace)))
 
     def stop_live(self, why):
         if self.live:

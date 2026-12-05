@@ -338,6 +338,7 @@ section + section{margin-top:28px}
 .stage .trackmap .note{position:absolute;top:56px;left:16px;right:16px;margin:0;font-size:.75rem}
 .stage .trackmap svg{width:100%;height:100%;max-height:none}
 .stage .trackmap.still .road{stroke:#232a38}
+.stage .trackmap.still .dots circle{fill:#3b4558}
 .stage-empty{flex:1}
 .stage-chips{position:absolute;top:12px;left:16px;right:16px;display:flex;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(28,32,42,.9);font-weight:600;font-size:.9rem}

@@ -3,7 +3,7 @@
 <div id="live-inner" class="livepage">
 <section class="stage" aria-label="Track">
   {% if panel and panel.is_live %}<div id="trackmap-slot"></div>
-  {% elif stage_track %}<div class="trackmap still"><svg viewBox="{{ stage_track.viewBox }}" role="img" aria-label="Track map of {{ stage_track.name or 'the last circuit' }}"><path d="{{ stage_track.path }}" class="road" stroke-width="{{ stage_track.unit * 2.4 }}"/><path d="{{ stage_track.path }}" class="edge" stroke-width="{{ stage_track.unit * 0.3 }}"/></svg></div>
+  {% elif stage_track %}<div class="trackmap still"><svg viewBox="{{ stage_track.viewBox }}" role="img" aria-label="Track map of {{ stage_track.name or 'the last circuit' }}">{% if stage_track.path %}<path d="{{ stage_track.path }}" class="road" stroke-width="{{ stage_track.unit * 2.4 }}"/><path d="{{ stage_track.path }}" class="edge" stroke-width="{{ stage_track.unit * 0.3 }}"/>{% else %}<g class="dots">{% for p in stage_track.dots %}<circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="{{ stage_track.unit * 0.35 }}"/>{% endfor %}</g>{% endif %}</svg></div>
   {% else %}<div class="stage-empty" aria-hidden="true"></div>{% endif %}
   <div class="stage-chips">
     {% if panel and panel.is_live %}<span class="chip live"><i></i>{{ panel.session.ev_name }} · {{ panel.session.name }}</span>
