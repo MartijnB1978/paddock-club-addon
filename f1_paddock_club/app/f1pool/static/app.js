@@ -526,7 +526,7 @@
 
   // replays of earlier races: start / stop, start lap, speed 1x 2x 5x
   var rbox = document.getElementById("replay");
-  if (rbox) {
+  if (rbox && rbox.querySelector("#replay-slot")) {
     var rsel = rbox.querySelector("#rp-race"), rlap = rbox.querySelector("#rp-lap"), rpos = rbox.querySelector("#rp-pos"),
         rgo = rbox.querySelector("#rp-go"), rmsg = rbox.querySelector(".rp-msg"), rtime = rbox.querySelector(".rp-time");
     var rep = null, pos = 0, shown = -1, playing = false, speed = 1, rdoom = Doom("replaySel"), loadId = 0;

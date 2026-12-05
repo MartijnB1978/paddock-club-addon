@@ -1,6 +1,20 @@
 {% from "_macros.html" import driver, team %}
 {% macro wxbadge(w) %}{% if w %} <span class="wx" title="Weather at the circuit now: {{ w.label }}"><span aria-hidden="true">{{ w.icon }}</span>{% if w.temp is not none %} {{ w.temp }}°C{% endif %}<span class="sr">{{ w.label }}</span></span>{% endif %}{% endmacro %}
 <div id="live-inner" class="livepage">
+<section class="stage" aria-label="Track">
+  {% if panel and panel.is_live %}<div id="trackmap-slot"></div>
+  {% elif stage_track %}<div class="trackmap still"><svg viewBox="{{ stage_track.viewBox }}" role="img" aria-label="Track map of {{ stage_track.name or 'the last circuit' }}"><path d="{{ stage_track.path }}" class="road" stroke-width="{{ stage_track.unit * 2.4 }}"/><path d="{{ stage_track.path }}" class="edge" stroke-width="{{ stage_track.unit * 0.3 }}"/></svg></div>
+  {% else %}<div class="stage-empty" aria-hidden="true"></div>{% endif %}
+  <div class="stage-chips">
+    {% if panel and panel.is_live %}<span class="chip live"><i></i>{{ panel.session.ev_name }} · {{ panel.session.name }}</span>
+    {% elif nxt %}<span class="chip">Next: {{ nxt.ev_name }}, {{ nxt.name }}</span>
+    {% elif stage_track and stage_track.name %}<span class="chip">{{ stage_track.name }}</span>{% endif %}
+  </div>
+  {% if deadlines %}<p class="stage-dl">Next deadline: <b>{{ deadlines[0].ev_name }}, {{ deadlines[0].name }}</b>
+    <time data-countdown="{{ deadlines[0].start_utc }}">{{ deadlines[0].start_utc|localtime }}</time></p>{% endif %}
+</section>
+<div class="sheet">
+<span class="grab" aria-hidden="true"></span>
 <section class="panel live" aria-label="Session">
   {% if panel %}
     {% set s = panel.session %}
@@ -53,12 +67,10 @@
     {% endif %}
   {% endif %}
 </section>
-{% if panel and (panel.is_live or panel.rc or panel.stewards) %}
-<section class="panel trackcard" aria-label="Track">
-  <header class="panel-head"><div><h2>On track</h2><p class="muted">Live positions and Race Control</p></div></header>
-    {% if panel.is_live %}<div id="trackmap-slot"></div>{% endif %}
+{% if panel and (panel.rc or panel.stewards or panel.fiadocs) %}
+<section class="panel trackcard" aria-label="Race Control">
+  <header class="panel-head"><div><h2>Race Control</h2><p class="muted">Messages from the track and FIA decisions</p></div></header>
     {% if panel.rc %}
-    <h3 class="vh">Race Control</h3>
     <ol class="rc" aria-label="Latest Race Control messages">
       {% for m in panel.rc %}<li class="{{ m.kind }}"><time>{{ m.utc|localtime('%H:%M') }}</time><span>{{ m.text }}</span></li>{% endfor %}
     </ol>
@@ -73,4 +85,5 @@
     {% endif %}
 </section>
 {% endif %}
+</div>
 </div>

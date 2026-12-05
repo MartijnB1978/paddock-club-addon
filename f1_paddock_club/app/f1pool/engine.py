@@ -1,4 +1,5 @@
 """Background worker: calendar sync, entry lists, live timing, finalisation, freezing."""
+import json
 import logging
 import os
 import threading
@@ -608,6 +609,8 @@ class Engine:
         circuit = (lt.circuit_key(data), year)
         if circuit != self.live_circuit and circuit[0]:
             threading.Thread(target=track.outline, args=circuit, daemon=True).start()   # warm the cache
+            # remembered for the Live page's track picture between sessions
+            db.set_setting("track:last", json.dumps({"key": circuit[0], "year": year, "event_id": s["event_id"]}))
             # pit loss of the last seasons at this circuit, ready for the Circle of Doom on race day
             threading.Thread(target=pitloss.ensure, args=(self.http, circuit[0], year), daemon=True).start()
         self.live_circuit = circuit
