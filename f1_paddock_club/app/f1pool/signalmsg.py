@@ -36,14 +36,16 @@ def status():
     try:
         _get("/v1/about")
         out["ok"] = True
-        out["accounts"] = _get("/v1/accounts") or []
+        # newer API versions list objects ({"number": ..., "aci": ...}), older ones plain numbers
+        out["accounts"] = [a.get("number") if isinstance(a, dict) else a for a in (_get("/v1/accounts") or [])]
+        out["accounts"] = [a for a in out["accounts"] if a]
         num = out["number"] or (out["accounts"][0] if len(out["accounts"]) == 1 else "")
         out["number"] = num
         if num:
             out["groups"] = sorted(({"id": g.get("id"), "name": g.get("name") or g.get("id")}
                                     for g in _get(f"/v1/groups/{requests.utils.quote(num)}") or []),
                                    key=lambda g: g["name"].lower())
-    except (requests.RequestException, ValueError) as exc:
+    except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
         out["error"] = str(exc)
     return out
 
