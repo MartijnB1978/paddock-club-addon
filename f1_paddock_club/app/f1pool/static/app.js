@@ -25,7 +25,7 @@
       el.textContent = (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
     });
   }
-  window.pcClockTick = clockTick;
+  window.pcClockTick = function () { clockTick(); tick(); };   // after a refresh: no flash of the bare time
   clockTick(); setInterval(clockTick, 1000);
 
   // colour the driver selects with the team colour
